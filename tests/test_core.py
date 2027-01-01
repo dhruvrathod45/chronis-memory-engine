@@ -1,4 +1,6 @@
+"""Core unit and regression tests for schema, privacy, deletion, attribution, and validation."""
 import json
+import math
 from pathlib import Path
 
 from memory_engine.engine import MemoryEngine
@@ -76,11 +78,8 @@ def test_off_record_is_never_indexed():
 
 def test_answer_validator_rejects_restricted_evidence():
     memory = engine()
-    restricted = memory.records.get("record_023")
-    if restricted is None:
-        restricted_answer = Answer("secret", "supported", ["record_023"], "preference", 0.9)
-    else:
-        restricted_answer = Answer("secret", "supported", ["record_023"], "preference", 0.9)
+    # record_023 is off-record and must never be accepted as a citation.
+    restricted_answer = Answer("secret", "supported", ["record_023"], "preference", 0.9)
     answer = validate_answer(restricted_answer, memory._eligible_records())
     assert answer.status == "insufficient_evidence"
     assert answer.evidence_ids == []
@@ -161,3 +160,38 @@ def test_tombstone_persists_across_engine_restart(tmp_path):
     assert answer.status == "supported"
     assert answer.evidence_ids == ["record_001"]
     assert "coffee during a March work sprint" not in answer.answer
+
+
+def test_who_said_generalizes_beyond_tea():
+    # Regression test for hardcoded "tea over coffee" in AnswerBuilder.
+    answer = engine().query("Who said Meera prefers black coffee?", subject="Meera")
+    assert answer.status == "supported"
+    assert "black coffee" in answer.answer.lower()
+    assert answer.evidence_ids == ["record_004"]
+
+
+def test_permanent_exception_check_generalizes_beyond_pancakes():
+    # Regression test for hardcoded "pancakes only on special occasions" template.
+    answer = engine().query("Did Meera prefer tea permanently?", subject="Meera")
+    assert answer.status == "uncertain"
+    assert answer.claim_type == "temporary_exception"
+    assert "tea" in answer.answer.lower()
+    assert "pancakes" not in answer.answer.lower()
+    assert answer.evidence_ids == ["record_005"]
+
+
+def test_answer_validator_rejects_fabricated_standalone_number():
+    memory = engine()
+    evidence = [memory.records["record_008"]]
+    fabricated = Answer("Meera prefers coffee 99.", "supported",
+                        ["record_008"], "sustained_update", 0.9)
+    assert validate_answer(fabricated, evidence).status == "insufficient_evidence"
+
+
+def test_answer_validator_rejects_non_finite_confidence():
+    memory = engine()
+    evidence = [memory.records["record_008"]]
+    for bad in (math.nan, math.inf, -0.1, 1.5):
+        result = validate_answer(Answer("Meera prefers coffee over tea.", "supported",
+                                        ["record_008"], "sustained_update", bad), evidence)
+        assert result.status == "insufficient_evidence"

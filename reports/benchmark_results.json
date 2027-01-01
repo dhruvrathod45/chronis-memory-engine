@@ -112,8 +112,8 @@
     }
   },
   "settings": {
-    "dataset": "data\\dataset.jsonl",
-    "questions": "data\\evaluation_questions.jsonl",
+    "dataset": "data/dataset.jsonl",
+    "questions": "data/evaluation_questions.jsonl",
     "question_count": 20,
     "rrf_k": 60,
     "dense_backend": "corpus-fitted TF-IDF + truncated-SVD latent semantic dense embeddings; not pretrained",

@@ -1,6 +1,16 @@
-"""Run the complete local Chronis validation, test, benchmark, and smoke suite."""
+"""Run the complete local Chronis validation, test, benchmark, and smoke suite.
+
+Single-command entry point verifying:
+1. Dataset schema, timezone, uniqueness, and coverage rules.
+2. Full pytest suite (unit, privacy, temporal, retrieval, adversarial tests).
+3. Benchmark regeneration and JSON/Markdown report updates.
+4. All 20 fixed evaluation-question answer statuses.
+5. Representative CLI JSON smoke tests (five-field schema check).
+6. Bytecode compilation across ``memory_engine``, ``scripts``, and top-level modules.
+"""
 from __future__ import annotations
 
+import compileall
 import json
 import subprocess
 import sys
@@ -11,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 
 def run(command: list[str]) -> None:
+    """Echo and execute a subprocess from the repository root, failing fast on error."""
     print("\n$", " ".join(command), flush=True)
     subprocess.run(command, cwd=ROOT, check=True)
 
@@ -21,12 +32,15 @@ def main() -> int:
     run([python, "-m", "pytest", "-q"])
     run([python, "benchmark.py"])
 
-    # Verify the complete fixed question suite against expected answer states.
+    # Verify the complete fixed question suite against expected answer statuses.
     from memory_engine.engine import MemoryEngine
 
     questions_path = ROOT / "data" / "evaluation_questions.jsonl"
-    rows = [json.loads(line) for line in questions_path.read_text(encoding="utf-8").splitlines()
-            if line.strip()]
+    rows = [
+        json.loads(line)
+        for line in questions_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     engine = MemoryEngine(ROOT / "data" / "dataset.jsonl", persist_tombstones=False)
     failures = []
     for row in rows:
@@ -61,9 +75,10 @@ def main() -> int:
             raise AssertionError(f"CLI smoke failure for {query!r}: {payload}")
     print(f"PASS: {len(smoke_cases)} CLI JSON smoke cases", flush=True)
 
-    import compileall
     if not compileall.compile_dir(str(ROOT / "memory_engine"), quiet=1):
-        raise AssertionError("compileall failed")
+        raise AssertionError("compileall failed for memory_engine")
+    if not compileall.compile_dir(str(ROOT / "scripts"), quiet=1):
+        raise AssertionError("compileall failed for scripts")
     print("PASS: module compilation", flush=True)
     print("\nCHRONIS LOCAL VERIFICATION: PASS", flush=True)
     return 0

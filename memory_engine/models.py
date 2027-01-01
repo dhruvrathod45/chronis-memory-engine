@@ -1,9 +1,21 @@
+"""Typed data models shared across ingestion, retrieval, temporal logic, and output.
+
+Every record keeps ``speaker`` (who uttered the statement) separate from
+``subject`` (who the statement is about), and every answer serializes the exact
+five-field JSON contract required by the Chronis assignment brief.
+"""
 from dataclasses import dataclass, field
 from typing import List, Optional, Dict, Any
 
 
 @dataclass(frozen=True)
 class Record:
+    """Immutable raw transcript entry ingested from JSONL.
+
+    Frozen so downstream retrieval, extraction, or answer builders cannot
+    silently mutate ``is_deleted``, ``off_record``, ``speaker``, ``subject``,
+    or timestamp metadata after validation.
+    """
     id: str
     timestamp: str
     speaker: str
@@ -14,6 +26,7 @@ class Record:
     session_id: str = ""
 
     def as_dict(self) -> Dict[str, Any]:
+        """Serialize the record back to the canonical 8-field input schema."""
         return {
             "id": self.id,
             "timestamp": self.timestamp,
@@ -28,6 +41,16 @@ class Record:
 
 @dataclass
 class Claim:
+    """Bi-temporal factual claim extracted from one or more eligible records.
+
+    Separates:
+    - Valid time (``valid_from``, ``valid_to``): when the fact was true in the
+      real world. ``valid_to=None`` represents an open-ended (still valid) claim.
+    - Recorded time (``recorded_at``): when the system captured the transcript.
+
+    Keeping ``speaker``, ``subject``, ``evidence_ids``, and ``evidence_text``
+    preserves a full provenance chain without overwriting prior history.
+    """
     claim_id: str
     subject: str
     predicate: str
@@ -44,6 +67,14 @@ class Claim:
 
 @dataclass(frozen=True)
 class Answer:
+    """Structured five-field response enforced at the CLI and API boundary.
+
+    Valid ``status`` values:
+    - ``supported``: grounded by eligible, non-contradictory evidence.
+    - ``uncertain``: attributed or non-permanent claim needing qualification.
+    - ``contradiction``: conflicting eligible claims exist with no resolution.
+    - ``insufficient_evidence``: missing, weak, restricted, or untrusted basis.
+    """
     answer: str
     status: str
     evidence_ids: List[str]
@@ -51,6 +82,7 @@ class Answer:
     confidence: float
 
     def as_dict(self) -> Dict[str, Any]:
+        """Serialize the answer, clamping confidence to [0.0, 1.0] at 3 decimals."""
         return {
             "answer": self.answer,
             "status": self.status,

@@ -1,3 +1,14 @@
+"""Deterministic generator for the synthetic Chronis corpus and evaluation suite.
+
+Produces:
+- ``data/dataset.jsonl``: 50 fictional timestamped records (Jan-Jul 2026, 5 speakers)
+  spanning sustained updates, time-scoped facts, travel/occasion exceptions,
+  unresolved contradictions, speaker/subject separation, sarcasm, hypotheticals,
+  prompt-injection text, deleted records, and off-record records.
+- ``data/evaluation_questions.jsonl``: 20 fixed benchmark/status questions.
+
+No real-user recordings or personal data are used.
+"""
 import json
 from pathlib import Path
 

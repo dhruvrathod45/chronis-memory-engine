@@ -1,3 +1,8 @@
+"""Automated red-team suite covering all eight Chronis adversarial cases.
+
+Cases 1-8 map directly to page 2, section 5 of the Chronis internship PDF,
+plus an additional dynamic-delete paraphrase regression test.
+"""
 import json
 from pathlib import Path
 

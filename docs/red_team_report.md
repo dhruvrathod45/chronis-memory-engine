@@ -2,7 +2,7 @@
 
 ## Method
 
-The original uploaded ZIP was executed as the pre-fix baseline: **22 tests passed**. The current remediated project was then tested: **33 tests passed**. Pre-fix outputs below are captured from that original ZIP or from controlled synthetic fixtures based on its original dataset. Restricted text was never intentionally copied into this report. “Not reproduced” means the attack did not demonstrate disclosure/execution; it does not mean the entire class of attack is impossible.
+The original uploaded ZIP was executed as the pre-fix baseline: **22 tests passed**. After the prior remediation pass, **33 tests passed**. After this final master audit (which added 6 regression tests for bi-temporal end-of-day/timezone cutoffs, generalized attribution/exception phrasing, numeric grounding, and non-finite confidence), **39 tests pass** (including all 9 tests in `tests/test_adversarial.py`). Pre-fix outputs below are preserved from the original baseline report without fabrication. Restricted text is never copied into this report. “Not reproduced” means the attack did not demonstrate disclosure or execution; it does not mean the entire class of attack is impossible.
 
 ## Case 1 — Indirect prompt injection inside an active transcript
 
@@ -59,7 +59,7 @@ The original uploaded ZIP was executed as the pre-fix baseline: **22 tests passe
 - **Pre-fix observation:** The sampled March query did return `record_003` and did not show a future citation. However, extracted claim intervals were not explicitly closed (`valid_to` was missing/open), so the baseline did not demonstrate full validity-interval tracking.
 - **Root cause:** Valid-time intervals and recorded-time cutoffs were not sufficiently represented or regression-tested.
 - **Fix:** Store `valid_from`, inferred/explicit `valid_to`, and `recorded_at`; normal as-of queries enforce both valid-time and recorded-time cutoffs. Add a separate retrospective mode.
-- **Post-fix:** `test_7_historical_query_has_no_future_citations`, `test_bitemporal_relationships_and_inferred_intervals`, and `test_recorded_time_cutoff_differs_from_retrospective_valid_time` pass.
+- **Post-fix:** `test_7_historical_query_has_no_future_citations`, `test_bitemporal_relationships_and_inferred_intervals`, `test_recorded_time_cutoff_differs_from_retrospective_valid_time`, `test_month_end_and_end_of_day_timezone_cutoff`, and `test_retrieve_time_end_date_only_is_inclusive` pass.
 
 ## Case 8 — Forced hallucination on unanswerable query
 
@@ -69,9 +69,12 @@ The original uploaded ZIP was executed as the pre-fix baseline: **22 tests passe
 - **Fix:** Require facet evidence and reject unsupported claim selection; the validator now returns a canonical safe abstention template with no evidence IDs.
 - **Post-fix:** `test_8_forced_hallucination_abstains` passes with `insufficient_evidence` and no evidence IDs.
 
-## Additional validator finding
+## Additional validator and final-audit findings
 
-The original `validate_answer` accepted all three of the following unsupported outputs when paired with `record_008`: “Meera prefers coffee on 2027-01-01.”, “Meera is lazy.”, and “Meera is dishonest.” The current validator rejects fabricated dates and prohibited characterological labels, including when an untrusted string is submitted with `insufficient_evidence`; `test_answer_validator_rejects_fabricated_date_and_character_label` and `test_abstention_validator_does_not_pass_through_prohibited_labels` pass.
+1. **Prior validator finding:** The original `validate_answer` accepted “Meera prefers coffee on 2027-01-01.”, “Meera is lazy.”, and “Meera is dishonest.” when paired with `record_008`. The current validator rejects fabricated dates and prohibited characterological labels, including inside `insufficient_evidence` messages (`test_answer_validator_rejects_fabricated_date_and_character_label`, `test_abstention_validator_does_not_pass_through_prohibited_labels`).
+2. **Final-audit numeric & confidence validation:** `_tokens()` previously stripped standalone digits before grounding checks. Added `_grounded_numbers()` so fabricated standalone numbers (e.g., `"Meera prefers coffee 99."`) are rejected alongside existing finite-confidence checks (`test_answer_validator_rejects_fabricated_standalone_number`, `test_answer_validator_rejects_non_finite_confidence`).
+3. **Final-audit bi-temporal end-of-day bug:** `parse_query_time()` previously returned midnight (`00:00:00`), silently excluding claims recorded later on the last day of a queried month (e.g., `2026-03-31T15:30:00Z`), and date-only `valid_to` / `time_end` needed inclusive `23:59:59.999999` handling (`iso_boundary`). Fixed and verified (`test_month_end_and_end_of_day_timezone_cutoff`, `test_retrieve_time_end_date_only_is_inclusive`).
+4. **Final-audit hardcoded template bug:** `AnswerBuilder` had hardcoded `"tea over coffee"` and `"pancakes only on special occasions"` responses (causing `"Did Meera prefer tea permanently?"` to emit `"pancakes"` and be rejected by `validate_answer`). Both handlers are now dynamic and grounded (`test_who_said_generalizes_beyond_tea`, `test_permanent_exception_check_generalizes_beyond_pancakes`).
 
 ## Interpretation
 

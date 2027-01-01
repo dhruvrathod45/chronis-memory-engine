@@ -1,3 +1,4 @@
+"""Standalone CLI wrapper to validate ``data/dataset.jsonl`` against assignment rules."""
 import json
 from pathlib import Path
 import sys
@@ -10,7 +11,8 @@ from memory_engine.validation import load_jsonl, validate_dataset
 DATA = ROOT / "data" / "dataset.jsonl"
 
 
-def main():
+def main() -> None:
+    """Load the dataset, print a JSON coverage/error summary, and exit non-zero on failure."""
     rows = load_jsonl(DATA)
     errors = validate_dataset(rows)
     speakers = {row["speaker"] for row in rows}
