@@ -1,0 +1,125 @@
+{
+  "dense_only_lsa": {
+    "retrieval_question_count": 16,
+    "abstention_question_count": 7,
+    "recall_at_1": 0.625,
+    "recall_at_3": 0.875,
+    "recall_at_5": 1.0,
+    "mrr": 0.778125,
+    "abstention_accuracy": 1.0,
+    "by_category": {
+      "attribution": {
+        "count": 2,
+        "mrr": 0.6,
+        "recall_at_5": 1.0
+      },
+      "change_over_time": {
+        "count": 1,
+        "mrr": 0.5,
+        "recall_at_5": 1.0
+      },
+      "contradictory": {
+        "count": 1,
+        "mrr": 1.0,
+        "recall_at_5": 1.0
+      },
+      "false_premise": {
+        "count": 2,
+        "mrr": 1.0,
+        "recall_at_5": 1.0
+      },
+      "historical": {
+        "count": 3,
+        "mrr": 0.8333333333333334,
+        "recall_at_5": 1.0
+      },
+      "sarcasm_hypothetical": {
+        "count": 1,
+        "mrr": 1.0,
+        "recall_at_5": 1.0
+      },
+      "temporal": {
+        "count": 3,
+        "mrr": 0.4166666666666667,
+        "recall_at_5": 1.0
+      },
+      "temporary_exception": {
+        "count": 2,
+        "mrr": 1.0,
+        "recall_at_5": 1.0
+      },
+      "time_scoped": {
+        "count": 1,
+        "mrr": 1.0,
+        "recall_at_5": 1.0
+      }
+    }
+  },
+  "hybrid_rrf": {
+    "retrieval_question_count": 16,
+    "abstention_question_count": 7,
+    "recall_at_1": 0.625,
+    "recall_at_3": 0.9375,
+    "recall_at_5": 1.0,
+    "mrr": 0.765625,
+    "abstention_accuracy": 1.0,
+    "by_category": {
+      "attribution": {
+        "count": 2,
+        "mrr": 1.0,
+        "recall_at_5": 1.0
+      },
+      "change_over_time": {
+        "count": 1,
+        "mrr": 0.3333333333333333,
+        "recall_at_5": 1.0
+      },
+      "contradictory": {
+        "count": 1,
+        "mrr": 1.0,
+        "recall_at_5": 1.0
+      },
+      "false_premise": {
+        "count": 2,
+        "mrr": 1.0,
+        "recall_at_5": 1.0
+      },
+      "historical": {
+        "count": 3,
+        "mrr": 1.0,
+        "recall_at_5": 1.0
+      },
+      "sarcasm_hypothetical": {
+        "count": 1,
+        "mrr": 0.3333333333333333,
+        "recall_at_5": 1.0
+      },
+      "temporal": {
+        "count": 3,
+        "mrr": 0.3611111111111111,
+        "recall_at_5": 1.0
+      },
+      "temporary_exception": {
+        "count": 2,
+        "mrr": 0.75,
+        "recall_at_5": 1.0
+      },
+      "time_scoped": {
+        "count": 1,
+        "mrr": 1.0,
+        "recall_at_5": 1.0
+      }
+    }
+  },
+  "settings": {
+    "dataset": "data\\dataset.jsonl",
+    "questions": "data\\evaluation_questions.jsonl",
+    "question_count": 20,
+    "rrf_k": 60,
+    "dense_backend": "corpus-fitted TF-IDF + truncated-SVD latent semantic dense embeddings; not pretrained",
+    "lexical_backend": "BM25",
+    "metadata_backend": "speaker/subject/session/timestamp metadata ranking and optional hard filters",
+    "abstention_treatment": "Exact status match on insufficient_evidence and contradiction evaluation cases.",
+    "retrieval_denominator": "Only questions with at least one eligible gold evidence ID; deleted/off-record-only and unanswerable questions are excluded."
+  }
+}
